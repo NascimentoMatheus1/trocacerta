@@ -38,7 +38,7 @@ FAIXAS = {"camera_mp": (2, 250), "clock_ghz": (1, 4.8), "bateria_mah": (1000, 10
 def chave(nome: str) -> str:
     """Nome normalizado para detectar o mesmo aparelho escrito de formas diferentes."""
     n = nome.lower().replace("xiaomi redmi", "redmi").replace("+", " plus")
-    return re.sub(r"\s+", " ", re.sub(r"\b5g\b", "", n)).strip()
+    return re.sub(r"\s+", " ", n).strip()      # "X" e "X 5G" são aparelhos diferentes: o 5G fica no nome
 
 
 def carregar() -> pd.DataFrame:
@@ -113,7 +113,8 @@ def main() -> None:
     precos = pd.read_csv(ARQ_PRECOS_MANUAIS, dtype=str).set_index("modelo")
     sup = pd.read_csv(ARQ_SUPORTE, dtype=str).set_index("modelo")
     n_p = n_s = 0
-    for _, r in df[df["no_catalogo"].notna()].iterrows():
+    # aparelhos já cadastrados em aparelhos_manuais.csv ficam como estão (o cadastro é a fonte deles)
+    for _, r in df[df["no_catalogo"].notna() & ~df["ja_cadastrado"]].iterrows():
         m = r["no_catalogo"]
         if pd.notna(r["preco_brl"]) and m in precos.index and pd.isna(precos.loc[m, "preco_brl"]):
             precos.loc[m, ["preco_brl", "data_coleta", "fonte_preco", "observacao"]] = [

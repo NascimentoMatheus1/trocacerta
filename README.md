@@ -93,6 +93,16 @@ Enquanto houver campos vazios, o **modo demonstração** (`"modo_demo": true` em
 - fim do suporte: hoje + 36 meses;
 - satisfação: média do catálogo.
 
+### Preços de varejo (padrão do trabalho)
+
+O preço padrão é o de **varejo à vista do aparelho novo** (Amazon, Magazine Luiza, Americanas e Mercado Livre). A coleta fica em `data/pesquisa/varejo/*.csv`, com loja, vendedor, endereço da página, data e um nível de confiança. Só entram no catálogo os valores de confiança `alta` (página do produto aberta) ou `media` (mesmo preço em três ou mais lojas). Sem preço de varejo confirmado, vale o preço da loja oficial do fabricante.
+
+```bash
+python scripts/importar_lancamentos.py --aplicar   # modelos novos de data/pesquisa/lancamentos/*.json
+python scripts/aplicar_precos_varejo.py --aplicar  # preços de varejo aceitos
+python scripts/gerar_catalogo.py && python scripts/gerar_analitica.py --pular-classificador
+```
+
 ### Coleta automática no Mercado Livre (opcional)
 
 O script `scripts/coletar_ml.py` usa a API oficial e grava os resultados em `data/precos_ml.csv` e `data/avaliacoes_ml.csv`. Os valores manuais têm prioridade sobre os coletados.
@@ -112,13 +122,13 @@ python scripts/gerar_catalogo.py && python scripts/gerar_analitica.py --pular-cl
 
 ## Catálogo de aparelhos
 
-O catálogo tem **196 aparelhos** de Samsung, Motorola, Xiaomi (com Redmi e Poco), Apple e Realme. Eles vêm de três origens, registradas na coluna `origem`:
+O catálogo tem **221 aparelhos** de Samsung, Motorola, Xiaomi (com Redmi e Poco), Apple e Realme. Eles vêm de três origens, registradas na coluna `origem`:
 
 | Origem | Aparelhos | Como entram |
 |---|---|---|
 | Smartprix (curadoria) | 48 | Lista revisada à mão (`SELECAO` em `scripts/gerar_catalogo.py`). Sempre entram |
-| Smartprix (regra) | 148 | As demais linhas globais das mesmas marcas, com specs válidas. Ficam de fora as séries exclusivas da Índia (Galaxy M/F, Realme Narzo, Redmi Prime/Power…) |
-| Cadastro manual | sem limite | Aparelhos fora da base, como lançamentos de 2025–26 |
+| Smartprix (regra) | 134 | As demais linhas globais das mesmas marcas, com specs válidas. Ficam de fora as séries exclusivas da Índia (Galaxy M/F, Realme Narzo, Redmi Prime/Power…) |
+| Cadastro manual | 39 | Aparelhos fora da base: lançamentos de 2025–26 levantados em pesquisa web, com as fontes registradas |
 
 **Cadastro manual de aparelhos.** Pode ser feito de duas formas:
 
@@ -226,7 +236,7 @@ src/relatorio.py          resumo em texto
 src/validacao.py          sensibilidade (pesos ±20%, d ±10 p.p.) e pontos de virada
 src/ui.py                 autenticação, cache, formatação e gráficos (Plotly)
 scripts/                  pipelines: matching, catálogo, analítica, coleta no ML e caso concreto
-data/catalogo_br.csv      catálogo final (196 modelos)
+data/catalogo_br.csv      catálogo final (221 modelos)
 data/aparelhos_manuais.csv aparelhos cadastrados na Administração
 data/parametros.json      parâmetros do administrador
 data/*_manuais.csv        dados preenchidos à mão

@@ -23,7 +23,7 @@ flowchart TD
     subgraph T["2 · Tratamento e matching (src/dados.py)"]
         NORM["Normalização de nomes<br/>cor, GB, unlocked, operadora…"]
         MATCH["Matching rapidfuzz<br/>token_sort_ratio ≥ 85, mesma marca,<br/>números e qualificadores iguais"]
-        SEL["Seleção de 196 modelos vendidos no Brasil<br/>curadoria + regra · variante base · TB→GB"]
+        SEL["Seleção de 182 modelos vendidos no Brasil<br/>curadoria + regra · variante base · TB→GB"]
     end
 
     %% ---------- Funções analíticas ----------
@@ -145,7 +145,7 @@ O modelo de decisão (`decisao.py`) não depende do Streamlit. Isso permite test
 
 | Decisão | Motivo |
 |---|---|
-| Sem banco de dados, só CSV e JSON | Volume pequeno (cerca de 200 modelos) e deploy gratuito no Streamlit Cloud |
+| Sem banco de dados, só CSV e JSON | Volume pequeno (cerca de 220 modelos) e deploy gratuito no Streamlit Cloud |
 | Catálogo = curadoria + regra + cadastro | A curadoria garante os modelos principais. A regra amplia a cobertura. O cadastro cobre lançamentos que não estão na base |
 | O app não chama APIs em tempo de execução | Reprodutibilidade, limites de requisição e funcionamento sem credenciais |
 | Dados manuais separados do catálogo gerado | Regenerar o catálogo nunca apaga o que foi preenchido à mão |
