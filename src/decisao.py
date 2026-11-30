@@ -495,6 +495,8 @@ def plano_frota(perfis: list[PerfilFrota], orcamento: float, h: int, cat: pd.Dat
     ok = (meses >= suporte_minimo_meses) & cat["preco_brl"].notna()
     if apenas_dados_reais and "campos_simulados" in cat:
         ok &= ~cat["campos_simulados"].fillna("").str.contains("preco_brl|fim_suporte")
+        # preço de baixa confiança (não confirmado na página do produto) também não serve para compra
+        ok &= ~cat["fonte_preco"].fillna("").astype(str).str.startswith("BAIXA CONFIANÇA")
     eleg = cat[ok]["modelo"].tolist()
     if not eleg:
         raise ValueError("Nenhum modelo do catálogo atende ao suporte mínimo exigido"

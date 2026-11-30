@@ -1,52 +1,52 @@
 modelo,preco_brl,data_coleta,fonte_preco,observacao
 Apple iPhone 11,,,,
-Apple iPhone 12,,,,
+Apple iPhone 12,3134.05,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; resto de estoque) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/iphone-12-apple-64gb-branco-tela-61-12mp-ios/p/231147400/te/ip12/",varejo; confiança baixa
 Apple iPhone 13,,,,
 Apple iPhone 14,,,,
 Apple iPhone 15,3419.10,2026-11-30,"Amazon.com.br (enviado e vendido por Amazon.com.br, novo) — https://www.amazon.com.br/dp/B0CP6CR795",config. 128 GB; pesquisa web assistida
 Apple iPhone 15 Plus,,,,
 Apple iPhone 15 Pro,,,,
 Apple iPhone 15 Pro Max,,,,
-Motorola Edge 40 Neo,,,,
-Motorola Edge 50 Fusion,,,,
-Motorola Edge 50 Pro,,,,
-Motorola Moto E13,,,,
-Motorola Moto G04,,,,
-Motorola Moto G14,,,,
-Motorola Moto G34 5G,,,,
-Motorola Moto G54 5G,,,,
-Motorola Moto G84 5G,,,,
-Motorola Razr 40,,,,
-Poco F5,,,,
-Poco X6 5G,,,,
-Poco X6 Pro 5G,,,,
+Motorola Edge 40 Neo,1997.10,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/smartphone-motorola-edge-40-neo-5g-256gb-16gb-ram-boost-camera-traseira-dupla-50mp-13mp-selfie-32mp-tela-6-55-black-beauty/p/agke54e9a1/te/e40n/",varejo; confiança baixa
+Motorola Edge 50 Fusion,1798.20,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/smartphone-motorola-edge-50-fusion-256gb-blue-teal-5g-16gb-ram-67-camera-sony-dupla-selfie-32mp-dual-chip/p/238352200/te/srmt/",varejo; confiança baixa
+Motorola Edge 50 Pro,2699.10,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; 1x no cartão) — Americanas (vendido por marketplace), consultado em 2026-11-30 — https://www.americanas.com.br/busca/motorola-edge-50-pro?pfm_type=spectreSuggestions-product",varejo; confiança baixa
+Motorola Moto E13,599.90,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; 64 GB) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/busca/motorola+e13/",varejo; confiança baixa
+Motorola Moto G04,658.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; total parcelado) — Mercado Livre (vendido por marketplace), consultado em 2026-11-30 — https://lista.mercadolivre.com.br/moto-g04-128-gb",varejo; confiança baixa
+Motorola Moto G14,798.99,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/smartphone-motorola-moto-g14-128gb-lilas-4g-octa-core-4-gb-ram-65-cam-dupla-selfie-8mp-dual-nano-sim/p/237876000/te/mg14/",varejo; confiança baixa
+Motorola Moto G34 5G,899.10,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/smartphone-motorola-moto-g34-5g-128gb-4gb-ram-4gb-ram-boost-ai-camera-50mp-nfc/p/dcb19k6jea/te/srmt/",varejo; confiança baixa
+Motorola Moto G54 5G,1034.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix; 4 GB RAM) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/smartphone-motorola-moto-g54-128gb-grafite-5g-4gb-ram-65-16mp-dual-chip/p/ce89h203e8/te/mg54/",varejo; confiança baixa
+Motorola Moto G84 5G,1406.77,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Mercado Livre (vendido por loja oficial da marca (não confirmado)), consultado em 2026-11-30 — https://www.mercadolivre.com.br/motorola-moto-g84-5g-256-gb-viva-magenta-8-gb-ram/p/MLB27864663",varejo; confiança baixa
+Motorola Razr 40,3418.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca) — Mercado Livre (vendido por loja oficial da marca (não confirmado)), consultado em 2026-11-30 — https://www.mercadolivre.com.br/motorola-razr-40-256-gb-vanilla-8-gb-ram/p/MLB26498951",varejo; confiança baixa
+Poco F5,2479.90,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; 8 GB RAM) — Amazon.com.br (vendido por marketplace), consultado em 2026-11-30 — https://www.amazon.com.br/Smartphone-Xiaomi-processador-Snapdragon-256gb/dp/B0C4KXDBS3",varejo; confiança baixa
+Poco X6 5G,2399.90,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://m.magazineluiza.com.br/smartphone-xiaomi-poco-x6-5g-dual-sim-de-256gb-8gb-ram-de-6-67-64-8-2mp-16mp/p/bg65ha9hf5/te/xmpc/",varejo; confiança baixa
+Poco X6 Pro 5G,2070.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; só terceiros) — Mercado Livre (vendido por marketplace), consultado em 2026-11-30 — https://www.mercadolivre.com.br/xiaomi-pocophone-poco-x6-pro-5g-dual-sim-256-gb-preto-8-gb-ram/p/MLB37897726",varejo; confiança baixa
 Realme 11 Pro Plus,,,,
 Realme 12 Pro Plus 5G,,,,
-Realme C51,,,,
-Realme C53,,,,
+Realme C51,899.99,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; 128 GB no lugar de 64 GB) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/busca/realme+c51+128gb/",varejo; confiança baixa
+Realme C53,1052.91,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; 128 GB no lugar de 64 GB) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/busca/realme+c53/",varejo; confiança baixa
 Realme C55,,,,
-Realme C67 5G,,,,
-Samsung Galaxy A05,,,,
-Samsung Galaxy A05s,,,,
-Samsung Galaxy A14 5G,,,,
-Samsung Galaxy A15 5G,,,,
-Samsung Galaxy A25 5G,,,,
-Samsung Galaxy A34 5G,,,,
+Realme C67 5G,1199.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; variante 4G/5G indefinida) — Mercado Livre (vendido por loja oficial da marca (não confirmado)), consultado em 2026-11-30 — https://www.mercadolivre.com.br/celular-realme-c67-dual-sim-128-gb-verde-6-gb-ram/p/MLB31244787",varejo; confiança baixa
+Samsung Galaxy A05,690.64,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; só terceiros) — Mercado Livre (vendido por marketplace), consultado em 2026-11-30 — https://lista.mercadolivre.com.br/samsung-a05-64gb",varejo; confiança baixa
+Samsung Galaxy A05s,899.10,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Magazine Luiza (vendido por a própria loja (não confirmado)), consultado em 2026-11-30 — https://www.magazineluiza.com.br/smartphone-samsung-galaxy-a05s-67-128gb-preto-6gb-ram-cam-tripla-50mp-selfie-13mp-bateria-5000mah-dual-chip/p/237216700/te/ga05/",varejo; confiança baixa
+Samsung Galaxy A14 5G,1136.60,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/busca/samsung+a14+5g+64gb/",varejo; confiança baixa
+Samsung Galaxy A15 5G,1447.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Mercado Livre (vendido por loja oficial da marca (não confirmado)), consultado em 2026-11-30 — https://lista.mercadolivre.com.br/samsung-a15-5g-256gb",varejo; confiança baixa
+Samsung Galaxy A25 5G,1449.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; 6 GB RAM) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/galaxy-a25/celulares-e-smartphones/s/te/ga25/",varejo; confiança baixa
+Samsung Galaxy A34 5G,1439.10,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; captura possivelmente antiga) — Magazine Luiza (vendido por a própria loja (não confirmado)), consultado em 2026-11-30 — https://www.magazineluiza.com.br/smartphone-samsung-galaxy-a34-128gb-prata-5g-octa-core-6gb-ram-66-cam-tripla-selfie-13mp-dual-chip/p/236822100/te/ga34/",varejo; confiança baixa
 Samsung Galaxy A35 5G,2216.15,2026-11-30,Amazon.com.br (enviado e vendido por Amazon.com.br) — https://www.amazon.com.br/dp/B0CX25DX9K,config. 128 GB (RAM não informada no anúncio); pesquisa web assistida
-Samsung Galaxy A54 5G,,,,
-Samsung Galaxy A55 5G,,,,
-Samsung Galaxy S23 5G,,,,
-Samsung Galaxy S23 FE 5G,,,,
-Samsung Galaxy S24 5G,,,,
+Samsung Galaxy A54 5G,1999.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; só terceiros) — Mercado Livre (vendido por marketplace), consultado em 2026-11-30 — https://www.mercadolivre.com.br/samsung-galaxy-a54-5g-64-128gb-8gb-ram-preto/p/MLB23138593",varejo; confiança baixa
+Samsung Galaxy A55 5G,2149.99,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/busca/samsung+galaxy+a55/",varejo; confiança baixa
+Samsung Galaxy S23 5G,3599.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; pode ser antigo) — Amazon.com.br (vendido por marketplace), consultado em 2026-11-30 — https://www.amazon.com.br/Samsung-Galaxy-Processador-Qualcomm-Snapdragon/dp/B0BRT6W126",varejo; confiança baixa
+Samsung Galaxy S23 FE 5G,2699.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; só terceiros) — Mercado Livre (vendido por marketplace), consultado em 2026-11-30 — https://www.mercadolivre.com.br/samsung-galaxy-s23-fe-5g-dual-sim-128-gb-verde-8-gb-ram/p/MLB27958232",varejo; confiança baixa
+Samsung Galaxy S24 5G,3059.10,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Mercado Livre (vendido por marketplace), consultado em 2026-11-30 — https://lista.mercadolivre.com.br/samsung-s24-256gb",varejo; confiança baixa
 Samsung Galaxy S24 Ultra,5399.00,2026-11-30,"Amazon.com.br (enviado e vendido por Amazon.com.br, novo) — https://www.amazon.com.br/dp/B0CQD9VK7X",config. 12 GB / 256 GB; pesquisa web assistida
-Samsung Galaxy Z Flip 5,,,,
+Samsung Galaxy Z Flip 5,3599.10,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Magazine Luiza (vendido por a própria loja (não confirmado)), consultado em 2026-11-30 — https://www.magazineluiza.com.br/smartphone-samsung-z-flip-5-256gb-grafite-5g-snapdragon-8gb-ram-67-cam-dupla-selfie-10mp-dual-chip/p/237776800/te/gaz5/",varejo; confiança baixa
 Xiaomi 14,,,,
-Redmi 13C,,,,
-Redmi A3,,,,
-Redmi Note 12,,,,
-Redmi Note 13 5G,,,,
+Redmi 13C,999.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; 4 GB RAM) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/celular-xiaomi-redmi-13c-4-128gb-lancamento-2023-azul/p/ef2jd26j22/te/tcsp/",varejo; confiança baixa
+Redmi A3,755.99,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/smartphone-xiaomi-redmi-a3-64gb-3gb-ram-dual-sim-tela-6-71-star-blue-azul/p/bk2d8fkh9a/te/rdm7/",varejo; confiança baixa
+Redmi Note 12,1249.90,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; versão global 4 GB) — Magazine Luiza (vendido por marketplace), consultado em 2026-11-30 — https://www.magazineluiza.com.br/busca/celular+smartphone+xiaomi+redmi+note+12+4g+snapdragon+685+4gb+ram+128gb/",varejo; confiança baixa
+Redmi Note 13 5G,1434.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca) — Mercado Livre (vendido por marketplace), consultado em 2026-11-30 — https://www.mercadolivre.com.br/xiaomi-redmi-note-13-5g-dual-sim-128-gb-azul-marino-6-gb-ram/p/MLB37097654",varejo; confiança baixa
 Redmi Note 13 Pro 5G,,,,
-Redmi Note 13 Pro Plus 5G,,,,
+Redmi Note 13 Pro Plus 5G,2090.00,2026-11-30,"BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; versão global) — Mercado Livre (vendido por marketplace), consultado em 2026-11-30 — https://lista.mercadolivre.com.br/redmi-note-13-pro-plus-5g",varejo; confiança baixa
 Apple iPhone 11 Pro Max,,,,
 Apple iPhone 14 Plus,,,,
 Apple iPhone 8 Plus,,,,

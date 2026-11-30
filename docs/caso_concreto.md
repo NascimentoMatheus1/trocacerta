@@ -21,10 +21,10 @@ Gerado por `scripts/caso_concreto.py` em 30/11/2026, com o catálogo e os parâm
 
 | modelo | segmento (k-means) | câmera | processamento | bateria | armazenamento | satisfação | a | d | fim do suporte | preço catálogo |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Samsung Galaxy A54 5G | Forte em bateria, mediano nos demais | 5,160 | 6,740 | 5,590 | 5,050 | 6,840 | 0,696 | 0,063 | 2028-03 | R$ 2.050,00 |
-| Samsung Galaxy S24 5G | Forte em câmera, processamento e armazenamento, fraco em bateria | 5,160 | 8,560 | 0,840 | 8,440 | 6,840 | 0,526 | 0,067 | 2031-01 | R$ 5.200,00 |
+| Samsung Galaxy A54 5G | Forte em bateria, mediano nos demais | 5,160 | 6,740 | 5,590 | 5,050 | 6,840 | 0,696 | 0,063 | 2028-03 | R$ 1.999,00 |
+| Samsung Galaxy S24 5G | Forte em câmera, processamento e armazenamento, fraco em bateria | 5,160 | 8,560 | 0,840 | 8,440 | 6,840 | 0,526 | 0,067 | 2031-01 | R$ 3.059,10 |
 
-As notas vêm da **sumarização** (percentil no catálogo). `a` e `d` vêm da **regressão** (random forest, mediana do segmento). A satisfação vem do **classificador** (por marca). Fontes: preço: SIMULADO (preço Índia × câmbio 0.065); suporte: calculado: lançamento 2023-03 + 5 anos (política oficial) — https://news.samsung.com/global/the-samsung-galaxy-a54-5g-and-galaxy-a34-5g-awesome-experiences-for-all; satisfação: classificador (reviews Amazon, por marca).
+As notas vêm da **sumarização** (percentil no catálogo). `a` e `d` vêm da **regressão** (random forest, mediana do segmento). A satisfação vem do **classificador** (por marca). Fontes: preço: BAIXA CONFIANÇA (visto só em trecho de busca, não confirmado na página; trecho de busca; Pix) — Mercado Livre (vendido por marketplace), consultado em 2026-11-30 — https://lista.mercadolivre.com.br/samsung-s24-256gb; suporte: calculado: lançamento 2023-03 + 5 anos (política oficial) — https://news.samsung.com/global/the-samsung-galaxy-a54-5g-and-galaxy-a34-5g-awesome-experiences-for-all; satisfação: classificador (reviews Amazon, por marca).
 
 ## 3. Reprodução da fórmula da proposta
 
@@ -172,7 +172,7 @@ Cada peso foi variado em ±20% (com renormalização) e a taxa `d` de todos os m
 | Satisfação (parcela do peso) | 10% | — | não vira na faixa testada |
 | Custo líquido (parcela do peso) | 20% | 4% | Vale a pena trocar |
 | Taxa de depreciação d (deslocamento) | 0 p.p. | — | não vira na faixa testada |
-| Preço do pretendido (R$) | R$ 5.400,00 | R$ 2.882,25 | Vale a pena trocar |
+| Preço do pretendido (R$) | R$ 5.400,00 | R$ 3.111,75 | Vale a pena trocar |
 
 A grade tem 41 pontos por parâmetro. A virada é o ponto médio entre os dois pontos vizinhos da grade em que o veredito muda. Faixas testadas: pesos de 0% a 95%, `d` de −30 a +50 p.p., preço de 30% a 200% do informado.
 

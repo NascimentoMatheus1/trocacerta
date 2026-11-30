@@ -25,6 +25,7 @@ ind = r.indicadores
 sim = ui.simulados(cat, [atual.modelo] + list(r.tabela["modelo"]))
 
 st.markdown(resumo_consumidor(r, atual, compra, sim))
+ui.aviso_baixa_confianca(cat, [atual.modelo] + list(r.tabela["modelo"]))
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Veredito", r.veredito)

@@ -92,4 +92,5 @@ with st.expander("Ver saldo ano a ano em tabela"):
 sim = ui.simulados(cat, [atual.modelo] + list(r.tabela["modelo"]))
 if sim:
     st.warning("Valores simulados neste resultado: " + "; ".join(sim))
+ui.aviso_baixa_confianca(cat, [atual.modelo] + list(r.tabela["modelo"]))
 st.page_link("pages/3_relatorio.py", label="Ver relatório completo →", icon="📄")

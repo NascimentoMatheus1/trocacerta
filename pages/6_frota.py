@@ -100,6 +100,7 @@ if res:
     sim = ui.simulados(cat, list(res["modelos_escolhidos"]) + list(pl["modelo_atual"]))
     if sim:
         st.warning("Valores simulados neste plano: " + "; ".join(sim))
+    ui.aviso_baixa_confianca(cat, list(res["modelos_escolhidos"]) + list(pl["modelo_atual"]))
 
     st.subheader("Decisão do gestor")
     st.caption("O plano acima é uma recomendação. Registre a decisão final de cada perfil: os totais abaixo "

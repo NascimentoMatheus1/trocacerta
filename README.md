@@ -95,7 +95,7 @@ Enquanto houver campos vazios, o **modo demonstração** (`"modo_demo": true` em
 
 ### Preços de varejo (padrão do trabalho)
 
-O preço padrão é o de **varejo à vista do aparelho novo** (Amazon, Magazine Luiza, Americanas e Mercado Livre). A coleta fica em `data/pesquisa/varejo/*.csv`, com loja, vendedor, endereço da página, data e um nível de confiança. Só entram no catálogo os valores de confiança `alta` (página do produto aberta) ou `media` (mesmo preço em três ou mais lojas). Sem preço de varejo confirmado, vale o preço da loja oficial do fabricante.
+O preço padrão é o de **varejo à vista do aparelho novo** (Amazon, Magazine Luiza, Americanas e Mercado Livre). A coleta fica em `data/pesquisa/varejo/*.csv`, com loja, vendedor, endereço da página, data e um nível de confiança. Só entram no catálogo os valores de confiança `alta` (página do produto aberta) ou `media` (mesmo preço em três ou mais lojas). Sem preço de varejo confirmado, vale o preço da loja oficial do fabricante. Os valores de confiança `baixa` (vistos só em trecho de resultado de busca) entram apenas em aparelhos que não têm nenhum preço real, com a fonte marcada como **BAIXA CONFIANÇA**: o app mostra um aviso sempre que um deles participa do resultado, e o modo frota não os considera quando a opção de dados de fonte real está marcada.
 
 ```bash
 python scripts/importar_lancamentos.py --aplicar   # modelos novos de data/pesquisa/lancamentos/*.json

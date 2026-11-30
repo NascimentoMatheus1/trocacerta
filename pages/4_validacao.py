@@ -7,6 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from src import fundamentacao as fund
 from src import ui
 from src.dados import RAIZ
 from src.decisao import CRITERIOS, ROTULOS, AparelhoAtual, Compra
@@ -39,7 +40,7 @@ if not m:
     st.stop()
 st.caption(f"Métricas geradas em {m.get('gerado_em', '—')} por `scripts/gerar_analitica.py`.")
 
-aba = st.tabs(["Sumarização", "Agrupamento", "Regressão", "Classificação", "Sensibilidade", "Caso concreto"])
+aba = st.tabs(["Sumarização", "Agrupamento", "Regressão", "Classificação", "Sensibilidade", "Caso concreto", "Fundamentação"])
 
 with aba[0]:
     s = m["sumarizacao"]
@@ -211,3 +212,23 @@ with aba[5]:
         st.markdown(doc.read_text(encoding="utf-8"))
     else:
         st.warning("Rode `python scripts/caso_concreto.py` para gerar o documento.")
+
+with aba[6]:
+    st.markdown("Cada variável, método, fórmula e ferramenta do sistema tem uma base teórica, normativa ou legal. "
+                "O que não tem estimativa empírica aparece declarado como hipótese de trabalho.")
+    st.subheader("Variáveis e critérios")
+    st.dataframe(fund.tabela_variaveis(), hide_index=True, width="stretch")
+    st.subheader("Métodos e algoritmos")
+    st.dataframe(fund.tabela_metodos(), hide_index=True, width="stretch")
+    st.subheader("Fórmulas")
+    for nome, latex, explicacao, fonte in fund.FORMULAS:
+        st.markdown(f"**{nome}**")
+        st.latex(latex)
+        st.caption(f"{explicacao} Fonte: {fonte}.")
+    st.subheader("Ferramentas")
+    st.dataframe(fund.tabela_ferramentas(), hide_index=True, width="stretch")
+    st.subheader("Hipóteses de trabalho")
+    st.markdown("Parâmetros definidos no projeto, sem estimativa a partir de dados. Todos podem ser alterados:")
+    st.markdown("\n".join(f"- {h}" for h in fund.HIPOTESES))
+    with st.expander(f"Referências ({len(fund.REFERENCIAS)})"):
+        st.markdown("\n\n".join(fund.REFERENCIAS))

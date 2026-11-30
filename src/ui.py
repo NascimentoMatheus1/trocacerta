@@ -109,6 +109,20 @@ def metricas() -> dict:
     return json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else {}
 
 
+def baixa_confianca(cat_df: pd.DataFrame, modelos: list[str]) -> list[str]:
+    """Modelos (entre os informados) cujo preço veio só de trecho de busca, sem confirmação na página."""
+    fontes = cat_df.set_index("modelo")["fonte_preco"].fillna("").astype(str)
+    return [m for m in dict.fromkeys(modelos) if fontes.get(m, "").startswith("BAIXA CONFIANÇA")]
+
+
+def aviso_baixa_confianca(cat_df: pd.DataFrame, modelos: list[str]) -> None:
+    ms = baixa_confianca(cat_df, modelos)
+    if ms:
+        st.warning("⚠️ **Preço de baixa confiança** em " + ", ".join(ms) + ": o valor foi visto apenas em um trecho "
+                   "de resultado de busca, sem abrir a página do produto, e pode estar desatualizado ou ser de outra "
+                   "variante. Confira o preço na loja antes de decidir.")
+
+
 def simulados(cat_df: pd.DataFrame, modelos: list[str]) -> list[str]:
     nomes = {"preco_brl": "preço", "fim_suporte": "fim do suporte", "satisfacao": "satisfação"}
     por_campo: dict[str, list[str]] = {}

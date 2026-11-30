@@ -23,6 +23,8 @@ ARQ_USADOS = RAW / "used_device_data.csv"
 DATA = RAIZ / "data"
 ARQ_CATALOGO = DATA / "catalogo_br.csv"
 ARQ_PENDENCIAS = DATA / "pendencias.csv"
+# prefixo de fonte_preco para preço visto só em trecho de busca (não confirmado na página do produto)
+BAIXA_CONFIANCA = "BAIXA CONFIANÇA"
 ARQ_PRECOS_MANUAIS = DATA / "precos_manuais.csv"
 ARQ_PRECOS_ML = DATA / "precos_ml.csv"          # gerado por scripts/coletar_ml.py
 ARQ_AVALIACOES = DATA / "avaliacoes_manuais.csv"
