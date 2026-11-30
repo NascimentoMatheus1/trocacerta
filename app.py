@@ -16,11 +16,16 @@ import streamlit as st  # noqa: E402
 from src import ui  # noqa: E402
 
 st.set_page_config(page_title="TrocaCerta", page_icon="📱", layout="wide")
+LOGO = str(Path(__file__).resolve().parent / "assets" / "logo.svg")
+st.logo(LOGO, size="large")
 
 
 def tela_login() -> None:
-    st.title("📱 TrocaCerta")
+    ui.coluna_unica(620)
+    st.image(LOGO, width=260)
     st.write("Sistema de apoio à decisão: **vale a pena trocar de smartphone ou manter o atual?**")
+    st.caption("O TrocaCerta calcula o custo de cada caminho em reais, compara as alternativas por vários "
+               "critérios e apresenta os dados de apoio. A decisão final é sempre de quem usa o sistema.")
     if not ui.usuarios():
         st.error("Nenhum usuário configurado. Crie `.streamlit/secrets.toml` a partir de "
                  "`.streamlit/secrets.toml.example` (ou configure os secrets no Streamlit Cloud).")
@@ -38,6 +43,8 @@ def tela_login() -> None:
             st.error("Usuário ou senha inválidos.")
     st.caption("Credenciais de teste no README: **consumidor** (modo consumidor), "
                "**gestor** (modo frota) e **admin** (administração).")
+    with st.expander("Privacidade e uso de dados (LGPD)"):
+        st.markdown(ui.AVISO_LGPD)
 
 
 if "papel" not in st.session_state:
@@ -66,7 +73,9 @@ else:
 with st.sidebar:
     st.markdown(f"**TrocaCerta** · {st.session_state['usuario']} ({papel})")
     if st.button("Sair"):
-        st.session_state.clear()
+        st.session_state.clear()          # descarta todos os dados da sessão
         st.rerun()
+    with st.expander("Privacidade (LGPD)"):
+        st.caption(ui.AVISO_LGPD)
 
 st.navigation(nav).run()

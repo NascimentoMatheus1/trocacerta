@@ -59,6 +59,25 @@ comp = pd.DataFrame({
 })
 st.dataframe(comp, hide_index=True, width="stretch")
 
+st.subheader("Sua decisão")
+st.caption("O TrocaCerta apresenta os dados de apoio e uma recomendação. A decisão final é sua: registre-a aqui "
+           "para incluí-la no relatório.")
+opcoes = ["Ainda não decidi", f"Seguir a recomendação ({r.veredito.lower()})", "Manter o aparelho atual",
+          f"Trocar pelo pretendido ({compra.modelo})", "Trocar por outro modelo"]
+decisao = st.radio("Decisão final", opcoes, key="decisao_final")
+justificativa = st.text_area("Justificativa (opcional)", key="decisao_justificativa",
+                             placeholder="Ex.: prefiro esperar a próxima promoção; o orçamento deste mês não comporta.")
+texto_rel = "\n\n".join([
+    "# Relatório da decisão — TrocaCerta", f"Gerado em {date.today():%d/%m/%Y}.",
+    resumo_consumidor(r, atual, compra, sim),
+    "## Ranking (alternativas comparáveis)",
+    ui.tabela_ranking(r.tabela).drop(columns=["Comparável"]).to_csv(index=False, sep=";"),
+    "## Origem dos números", "\n".join(f"- {k}: {v}" for k, v in r.origens.items()),
+    "## Decisão final do usuário", f"{decisao}" + (f"\n\nJustificativa: {justificativa}" if justificativa else ""),
+])
+st.download_button("Baixar relatório com a decisão (.md)", texto_rel.encode("utf-8"), "relatorio_trocacerta.md",
+                   "text/markdown")
+
 st.subheader("De onde vêm os números")
 st.markdown("\n".join(f"- **{k.replace('_', ' ').capitalize()}:** {v}" for k, v in r.origens.items()))
 st.markdown(f"- **Pesos (normalizados):** " + ", ".join(f"{ROTULOS[c]} {v:.0%}" for c, v in r.pesos.items()))

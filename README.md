@@ -110,6 +110,30 @@ python scripts/coletar_ml.py            # coleta o catálogo inteiro
 python scripts/gerar_catalogo.py && python scripts/gerar_analitica.py --pular-classificador
 ```
 
+## Catálogo de aparelhos
+
+O catálogo tem **196 aparelhos** de Samsung, Motorola, Xiaomi (com Redmi e Poco), Apple e Realme. Eles vêm de três origens, registradas na coluna `origem`:
+
+| Origem | Aparelhos | Como entram |
+|---|---|---|
+| Smartprix (curadoria) | 48 | Lista revisada à mão (`SELECAO` em `scripts/gerar_catalogo.py`). Sempre entram |
+| Smartprix (regra) | 148 | As demais linhas globais das mesmas marcas, com specs válidas. Ficam de fora as séries exclusivas da Índia (Galaxy M/F, Realme Narzo, Redmi Prime/Power…) |
+| Cadastro manual | sem limite | Aparelhos fora da base, como lançamentos de 2025–26 |
+
+**Cadastro manual de aparelhos.** Pode ser feito de duas formas:
+
+- **Na Administração:** o aparelho é gravado em `data/aparelhos_manuais.csv` e vale para todos.
+- **Na página "Aparelho atual":** o consumidor cadastra o próprio aparelho quando ele não está na lista, e o cadastro vale só para a sessão dele.
+
+Nos dois casos, o aparelho é tratado assim:
+
+- As notas são calculadas por percentil em relação ao catálogo.
+- O segmento é o do centro de cluster (k-means) mais próximo.
+- A taxa `a` e a taxa `d` são as do segmento.
+- O `spec_score`, que só a Smartprix fornece, é estimado por regressão linear sobre as demais specs e fica marcado como estimado.
+
+Os cadastros da Administração entram no agrupamento e na regressão na próxima execução do pipeline.
+
 ## Funções analíticas
 
 As métricas de todas as funções estão em `data/processed/metricas.json` e na página **Validação** do app.
@@ -117,7 +141,7 @@ As métricas de todas as funções estão em `data/processed/metricas.json` e na
 | Função | Entrada | Processamento | Resultado decisório |
 |---|---|---|---|
 | **Sumarização** | Specs brutas do catálogo | Percentil de cada modelo no catálogo (0–10) para câmera, processamento, bateria e armazenamento. Estatísticas por marca e por segmento | Notas objetivas para o TOPSIS e posição do aparelho no mercado |
-| **Agrupamento** | Notas de specs | k-means com k entre 3 e 6, escolhido pela silhueta (k = 3, silhueta 0,36) | Alternativas do mesmo segmento do aparelho pretendido |
+| **Agrupamento** | Notas de specs | k-means com k entre 3 e 6, escolhido pela silhueta (k = 6, silhueta 0,36) | Alternativas do mesmo segmento do aparelho pretendido |
 | **Regressão** | Base de usados (preços em escala log) | Regressão linear × random forest, com validação cruzada de 5 folds. Random forest: R² 0,60, MAE 0,079, RMSE 0,100. Ajuste da curva razão(t) = a·(1−d)^t | Fator de revenda inicial `a` e taxa anual `d` por segmento. Substituem a taxa fixa de 30%, que fica como fallback |
 | **Classificação** | Texto das reviews da Amazon | TF-IDF + regressão logística com classes balanceadas e divisão 80/20 estratificada. Acurácia 0,941, F1 macro 0,931 | % de reviews positivas por marca × 10, usado como critério de satisfação |
 
@@ -149,7 +173,7 @@ As regras têm prioridade sobre o ranking:
 - **Método:** normalização vetorial, soluções ideais positiva e negativa, distância euclidiana.
 - **Alternativas da decisão:** *manter*, o pretendido e os modelos do mesmo segmento com preço ±30%, no máximo 6 alternativas. Esse TOPSIS gera o veredito.
 - **Relatório completo:** ao ser aberto pelo usuário, mostra um segundo TOPSIS, só informativo, com *manter* e **todos os aparelhos do catálogo**. Ele não altera o veredito.
-- **No modo frota:** o ranking de cada perfil inclui todos os modelos com o suporte mínimo exigido.
+- **No modo frota:** o ranking de cada perfil inclui todos os modelos com o suporte mínimo exigido. O conjunto de até 2 modelos é escolhido por busca **exata**, vetorizada. Para 3 a 5 modelos, a busca parte do melhor par e acrescenta, um por vez, o modelo de maior ganho.
 - **Segurança:** `min(meses de suporte restantes, 12H) / 12H × 10`.
 
 ### Ajustes do aparelho atual
@@ -186,9 +210,9 @@ python scripts/caso_concreto.py   # regenera docs/caso_concreto.md
 
 No caso de referência (Galaxy A54 → S24 por R$ 5.400, 3 anos), o veredito **manter o atual** se manteve em **100%** dos cenários de sensibilidade. Ele só vira para *vale a pena trocar* em três situações:
 
-- o preço do S24 cai para cerca de **R$ 4.260**;
-- o peso do custo cai para menos de 4%;
-- o peso de processamento passa de cerca de 39%.
+- o preço do S24 cai para cerca de **R$ 2.880**;
+- o peso da câmera passa de cerca de 37%;
+- o peso do armazenamento passa de cerca de 39%, ou o de processamento passa de cerca de 46%.
 
 ## Estrutura do projeto
 
@@ -202,7 +226,8 @@ src/relatorio.py          resumo em texto
 src/validacao.py          sensibilidade (pesos ±20%, d ±10 p.p.) e pontos de virada
 src/ui.py                 autenticação, cache, formatação e gráficos (Plotly)
 scripts/                  pipelines: matching, catálogo, analítica, coleta no ML e caso concreto
-data/catalogo_br.csv      catálogo final (48 modelos)
+data/catalogo_br.csv      catálogo final (196 modelos)
+data/aparelhos_manuais.csv aparelhos cadastrados na Administração
 data/parametros.json      parâmetros do administrador
 data/*_manuais.csv        dados preenchidos à mão
 data/pendencias.csv       o que falta preencher

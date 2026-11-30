@@ -9,7 +9,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from src.dados import PROCESSED, carregar_catalogo, carregar_parametros
+from src.dados import (ARQ_APARELHOS_MANUAIS, PROCESSED, carregar_catalogo, carregar_parametros,
+                       validar_aparelho)
 from src.decisao import BENEFICIO, CRITERIOS, ROTULOS, Parametros
 
 # Paleta de referência (validada): azul/vermelho = polaridade; azul/laranja = séries
@@ -45,16 +46,57 @@ def exigir_papel(*papeis: str) -> None:
 
 # ------------------------------------------------------------------ dados
 @st.cache_data(show_spinner=False)
-def catalogo(_versao: str, hoje: date) -> pd.DataFrame:
-    return carregar_catalogo(hoje=hoje)
+def catalogo(versao: str, hoje: date, extras_json: str = "[]") -> pd.DataFrame:
+    # `versao` e `extras_json` fazem parte da chave do cache (parâmetros sem "_" inicial).
+    return carregar_catalogo(hoje=hoje, extras=json.loads(extras_json) or None)
 
 
 def versao_parametros() -> str:
-    return json.dumps(carregar_parametros(), sort_keys=True)
+    """Parâmetros + aparelhos cadastrados: qualquer mudança invalida o cache do catálogo."""
+    manuais = ARQ_APARELHOS_MANUAIS.read_text(encoding="utf-8") if ARQ_APARELHOS_MANUAIS.exists() else ""
+    return json.dumps(carregar_parametros(), sort_keys=True) + str(hash(manuais))
+
+
+def aparelhos_sessao() -> list[dict]:
+    """Aparelhos que o usuário cadastrou nesta sessão (não são salvos em disco)."""
+    return st.session_state.setdefault("aparelhos_sessao", [])
 
 
 def cat() -> pd.DataFrame:
-    return catalogo(versao_parametros(), date.today())
+    return catalogo(versao_parametros(), date.today(), json.dumps(aparelhos_sessao(), sort_keys=True, default=str))
+
+
+def formulario_aparelho(chave: str, modelos_existentes: set[str], botao: str) -> dict | None:
+    """Formulário de cadastro de aparelho. Retorna o aparelho validado ao enviar, ou None."""
+    with st.form(chave, clear_on_submit=False):
+        c1, c2 = st.columns([2, 1])
+        modelo = c1.text_input("Nome do modelo", placeholder="ex.: Samsung Galaxy A56 5G")
+        marca = c2.selectbox("Marca", ["Samsung", "Motorola", "Xiaomi", "Apple", "Realme", "Outra"])
+        c3, c4, c5 = st.columns(3)
+        camera = c3.number_input("Câmera principal (MP)", 2.0, 250.0, 50.0, 1.0)
+        bateria = c4.number_input("Bateria (mAh)", 1000, 10000, 5000, 100)
+        processador = c5.text_input("Processador", placeholder="ex.: Snapdragon 7s Gen 2")
+        c6, c7, c8 = st.columns(3)
+        clock = c6.number_input("Clock máximo (GHz)", 1.0, 4.5, 2.4, 0.05)
+        ram = c7.number_input("RAM (GB)", 1, 24, 8)
+        arm = c8.selectbox("Armazenamento (GB)", [32, 64, 128, 256, 512, 1024], index=2)
+        c9, c10, c11 = st.columns(3)
+        tem_5g = c9.checkbox("Tem 5G", True)
+        preco = c10.number_input("Preço à vista no Brasil (R$, 0 = não sei)", 0.0, 30_000.0, 0.0, 50.0)
+        fim = c11.text_input("Fim do suporte (AAAA-MM, opcional)", placeholder="2030-06")
+        fonte = st.text_input("Fonte das informações (link da ficha técnica ou da política de atualizações)")
+        enviado = st.form_submit_button(botao, type="primary")
+    if not enviado:
+        return None
+    ap = {"modelo": modelo.strip(), "marca": marca, "camera_mp": camera, "processador": processador.strip() or None,
+          "clock_ghz": clock, "spec_score": None, "bateria_mah": bateria, "ram_gb": ram, "armazenamento_gb": arm,
+          "sistema": "iOS" if marca == "Apple" else "Android", "tem_5g": tem_5g,
+          "preco_brl": preco or None, "fim_suporte": fim.strip() or None,
+          "fonte_fim_suporte": fonte.strip() or None, "fonte_specs": fonte.strip() or None}
+    erros = validar_aparelho(ap, modelos_existentes)
+    for e in erros:
+        st.error(e)
+    return None if erros else ap
 
 
 def params() -> Parametros:
@@ -76,6 +118,33 @@ def simulados(cat_df: pd.DataFrame, modelos: list[str]) -> list[str]:
             if c:
                 por_campo.setdefault(nomes.get(c, c), []).append(m)
     return [f"{c} ({len(ms)} modelo{'s' if len(ms) > 1 else ''}: {', '.join(ms)})" for c, ms in por_campo.items()]
+
+
+AVISO_LGPD = """
+**Quem usa e onde.** O TrocaCerta é um protótipo acadêmico acessado pelo navegador, com três perfis:
+consumidor (decide sobre o próprio aparelho), gestor de frota (planeja a renovação dos celulares da
+empresa) e administrador (mantém catálogo e parâmetros). Cada perfil só enxerga as próprias páginas.
+
+**Dados tratados.** O sistema usa apenas o nome de usuário do login e as informações sobre aparelhos
+digitadas na sessão (modelo, valores, condição, pesos). Não pede nome, CPF, e-mail, telefone,
+localização nem dados sensíveis. No modo frota, os aparelhos são informados por **perfil de uso e
+quantidade**, sem identificar funcionários.
+
+**Finalidade e retenção.** Os dados servem só para calcular a recomendação (princípios da finalidade e
+da necessidade, art. 6º da Lei nº 13.709/2018). Ficam na memória da sessão e são descartados ao sair ou
+fechar o navegador; nada é gravado em banco de dados nem compartilhado com terceiros. O administrador
+grava apenas dados de aparelhos e parâmetros do modelo.
+
+**Segurança.** O acesso exige usuário e senha, com permissões por perfil; as senhas ficam fora do
+código-fonte (art. 46 da LGPD).
+"""
+
+
+def coluna_unica(largura_max: int = 860) -> None:
+    """Página em uma coluna legível: limita a largura do conteúdo em telas largas
+    (o app usa layout 'wide'); em telas estreitas ocupa a largura toda."""
+    st.markdown(f"<style>[data-testid='stMainBlockContainer']{{max-width:{largura_max}px;}}</style>",
+                unsafe_allow_html=True)
 
 
 def aviso_demo() -> None:
@@ -169,6 +238,29 @@ def mostrar_ranking_catalogo(completo: pd.DataFrame) -> None:
                "pesos e custos. ✔ = alternativas comparáveis usadas no veredito. É apenas uma referência de "
                "mercado: como o TOPSIS depende do conjunto avaliado (*rank reversal*), as posições aqui podem "
                "diferir das do ranking da decisão.")
+
+
+VERDE_AGUA = "#1baf7a"   # 3ª série da paleta de referência
+
+
+def grafico_posicao(notas_ajustadas: dict, cat_df: pd.DataFrame, linha: pd.Series) -> go.Figure:
+    """Sumarização visual: aparelho do usuário (com ajustes de uso) × mediana do segmento × mediana do catálogo."""
+    crit = ["camera", "processamento", "bateria", "armazenamento", "satisfacao"]
+    cols = {"camera": "nota_camera", "processamento": "nota_processamento", "bateria": "nota_bateria",
+            "armazenamento": "nota_armazenamento", "satisfacao": "satisfacao"}
+    rot = [ROTULOS[c] for c in crit]
+    seg = cat_df[cat_df["cluster"] == linha["cluster"]]
+    series = [("Seu aparelho (ajustado pelo uso)", [notas_ajustadas[c] for c in crit], AZUL),
+              ("Mediana do segmento", [float(seg[cols[c]].median()) for c in crit], VERDE_AGUA),
+              ("Mediana do catálogo", [float(cat_df[cols[c]].median()) for c in crit], CINZA)]
+    fig = go.Figure()
+    for nome, vals, cor in series:
+        fig.add_bar(y=rot, x=vals, name=nome, orientation="h", marker=dict(color=cor, cornerradius=4),
+                    hovertemplate="%{y}: %{x:.1f}<extra>" + nome + "</extra>")
+    fig.update_layout(barmode="group", bargroupgap=0.1)
+    fig.update_xaxes(range=[0, 10], title="Nota (0-10)")
+    fig.update_yaxes(autorange="reversed", showgrid=False, zeroline=False)
+    return _layout(fig, "Seu aparelho em relação ao mercado", 400)
 
 
 def grafico_ranking(tab: pd.DataFrame, recomendado: str) -> go.Figure:

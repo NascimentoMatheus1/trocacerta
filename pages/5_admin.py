@@ -3,7 +3,8 @@ import pandas as pd
 import streamlit as st
 
 from src import ui
-from src.dados import ARQ_PENDENCIAS, carregar_parametros, salvar_parametros
+from src.dados import (ARQ_PENDENCIAS, adicionar_aparelho_manual, carregar_aparelhos_manuais,
+                       carregar_parametros, remover_aparelho_manual, salvar_parametros)
 
 ui.exigir_papel("admin")
 st.title("⚙️ Administração")
@@ -20,6 +21,13 @@ with st.form("parametros"):
     red = c4.number_input("Redução por 'atende parcialmente'", 0.0, 0.9, float(p["reducao_atende_parcialmente"]), 0.05)
     sup_min = c5.number_input("Frota: suporte mínimo (meses)", 0, 84, int(p["frota"]["suporte_minimo_meses"]))
     max_mod = c6.number_input("Frota: máximo de modelos diferentes", 1, 5, int(p["frota"]["max_modelos_diferentes"]))
+    st.markdown("**Fator de condição do aparelho atual** (multiplica as notas de câmera, processamento e bateria)")
+    f1, f2, f3, f4 = st.columns(4)
+    fc = p["fatores_condicao"]
+    fat = {"otima": f1.number_input("Ótima", 0.0, 1.0, float(fc["otima"]), 0.05),
+           "boa": f2.number_input("Boa", 0.0, 1.0, float(fc["boa"]), 0.05),
+           "regular": f3.number_input("Regular", 0.0, 1.0, float(fc["regular"]), 0.05),
+           "ruim": f4.number_input("Ruim", 0.0, 1.0, float(fc["ruim"]), 0.05)}
     st.markdown("**Modo demonstração**")
     c7, c8, c9 = st.columns(3)
     demo = c7.toggle("Ativo (simular dados ausentes)", bool(p["modo_demo"]))
@@ -28,7 +36,7 @@ with st.form("parametros"):
     sup_sim = c9.number_input("Suporte simulado (meses a partir de hoje)", 0, 120, int(p["demo"]["meses_suporte_simulado"]))
     if st.form_submit_button("Salvar parâmetros", type="primary"):
         p.update(taxa_depreciacao_fallback=d_fb, limite_suporte_meses=int(lim), faixa_preco=faixa,
-                 reducao_atende_parcialmente=red, modo_demo=demo)
+                 reducao_atende_parcialmente=red, modo_demo=demo, fatores_condicao=fat)
         p["frota"].update(suporte_minimo_meses=int(sup_min), max_modelos_diferentes=int(max_mod))
         p["demo"].update(cambio_inr_brl=cambio, meses_suporte_simulado=int(sup_sim))
         salvar_parametros(p)
@@ -39,12 +47,37 @@ st.caption("No Streamlit Community Cloud o disco é temporário: alterações va
 
 st.subheader("Catálogo")
 cat = ui.cat()
-cols = ["modelo", "marca", "segmento", "preco_brl", "fonte_preco", "fim_suporte", "fonte_fim_suporte",
+cols = ["modelo", "marca", "origem", "segmento", "preco_brl", "fonte_preco", "fim_suporte", "fonte_fim_suporte",
         "nota_camera", "nota_processamento", "nota_bateria", "nota_armazenamento", "satisfacao",
         "fonte_satisfacao", "fator_revenda_inicial", "taxa_depreciacao", "campos_simulados"]
 st.dataframe(cat[cols], hide_index=True, width="stretch")
 n_sim = (cat["campos_simulados"] != "").sum()
-st.caption(f"{len(cat)} modelos; {n_sim} com algum campo simulado.")
+por_origem = " · ".join(f"{o}: {n}" for o, n in cat["origem"].value_counts().items())
+st.caption(f"{len(cat)} modelos ({por_origem}); {n_sim} com algum campo simulado.")
+
+st.subheader("Cadastrar aparelho")
+st.caption("Para incluir modelos que não estão na base Smartprix (ex.: lançamentos recentes). O aparelho é gravado em "
+           "data/aparelhos_manuais.csv e entra no catálogo na hora: notas por percentil, segmento pelo grupo "
+           "(k-means) mais parecido e depreciação pela do segmento. Na próxima execução do pipeline "
+           "(gerar_catalogo.py + gerar_analitica.py) ele passa a participar também do agrupamento e da regressão.")
+novo = ui.formulario_aparelho("cad_admin", set(cat["modelo"]), "Cadastrar no catálogo")
+if novo:
+    adicionar_aparelho_manual(novo)
+    st.cache_data.clear()
+    st.success(f"{novo['modelo']} cadastrado.")
+    st.rerun()
+manuais = carregar_aparelhos_manuais()
+if len(manuais):
+    st.dataframe(manuais[["modelo", "marca", "camera_mp", "processador", "bateria_mah", "ram_gb", "armazenamento_gb",
+                          "preco_brl", "fim_suporte", "cadastrado_em"]], hide_index=True, width="stretch")
+    c1, c2 = st.columns([3, 1])
+    alvo = c1.selectbox("Remover aparelho cadastrado", manuais["modelo"].tolist())
+    if c2.button("Remover", width="stretch"):
+        remover_aparelho_manual(alvo)
+        st.cache_data.clear()
+        st.rerun()
+    st.caption("No Streamlit Community Cloud o disco é temporário: para manter os cadastros, faça commit de "
+               "data/aparelhos_manuais.csv.")
 
 st.subheader("Pendências de dados")
 pend = pd.read_csv(ARQ_PENDENCIAS)

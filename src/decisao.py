@@ -16,7 +16,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
-from itertools import combinations
 
 import numpy as np
 import pandas as pd
@@ -420,16 +419,71 @@ class PerfilFrota:
     pesos: dict = field(default_factory=dict)
 
 
+def escolher_modelos_frota(perfis: list[PerfilFrota], res_perfil: dict, eleg: list[str],
+                           max_modelos: int) -> tuple[str, ...]:
+    """Conjunto de até `max_modelos` modelos que maximiza Σ quantidade × proximidade
+    da opção escolhida por perfil (perfis com troca obrigatória precisam trocar).
+
+    Matriz P (perfis × modelos elegíveis) com a proximidade TOPSIS de cada modelo
+    para cada perfil. Busca EXATA para conjuntos de 1 e 2 modelos (vetorizada);
+    acima de 2, parte do melhor par e acrescenta, um por vez, o modelo de maior
+    ganho (heurística gulosa).
+    """
+    n = len(eleg)
+    P = np.full((len(perfis), n), -np.inf)
+    manter = np.zeros(len(perfis))
+    obrig = np.zeros(len(perfis), dtype=bool)
+    q = np.array([pf.quantidade for pf in perfis], dtype=float)
+    pos = {m: j for j, m in enumerate(eleg)}
+    for i, pf in enumerate(perfis):
+        tab = res_perfil[pf.nome].tabela
+        trocas = tab[tab["tipo"] != "manter"]
+        for m, prox in zip(trocas["modelo"], trocas["proximidade"]):
+            if m in pos:
+                P[i, pos[m]] = prox
+        manter[i] = tab.loc[tab["tipo"] == "manter", "proximidade"].iloc[0]
+        obrig[i] = res_perfil[pf.nome].regra_aplicada is not None
+
+    def pontuar(melhor_troca: np.ndarray) -> np.ndarray:
+        """melhor_troca: (perfis, ...) -> score por conjunto."""
+        valor = np.where(obrig.reshape((-1,) + (1,) * (melhor_troca.ndim - 1)), melhor_troca,
+                         np.maximum(melhor_troca, manter.reshape((-1,) + (1,) * (melhor_troca.ndim - 1))))
+        with np.errstate(invalid="ignore"):
+            return np.tensordot(q, valor, axes=1)
+
+    s1 = pontuar(P)                                     # conjuntos de 1 modelo
+    melhor, melhor_score = (eleg[int(np.argmax(s1))],), float(np.max(s1))
+    if max_modelos >= 2 and n >= 2:
+        s2 = pontuar(np.maximum(P[:, :, None], P[:, None, :]))
+        s2[np.tril_indices(n)] = -np.inf               # só i < j
+        a, b = np.unravel_index(int(np.argmax(s2)), s2.shape)
+        if s2[a, b] > melhor_score:
+            melhor, melhor_score = (eleg[a], eleg[b]), float(s2[a, b])
+    while len(melhor) < max_modelos:                    # 3+ modelos: guloso
+        atual = np.max(P[:, [pos[m] for m in melhor]], axis=1)
+        s = pontuar(np.maximum(atual[:, None], P))
+        s[[pos[m] for m in melhor]] = -np.inf
+        j = int(np.argmax(s))
+        if not s[j] > melhor_score:
+            break
+        melhor, melhor_score = melhor + (eleg[j],), float(s[j])
+    return melhor
+
+
 def plano_frota(perfis: list[PerfilFrota], orcamento: float, h: int, cat: pd.DataFrame,
                 p: Parametros | None = None, hoje: date | None = None,
-                suporte_minimo_meses: int = 36, max_modelos: int = 2) -> dict:
+                suporte_minimo_meses: int = 36, max_modelos: int = 2,
+                apenas_dados_reais: bool = False) -> dict:
     """Plano de renovação da frota.
 
     1. Elegíveis: modelos com suporte restante >= suporte mínimo e preço conhecido.
+       Com `apenas_dados_reais`, só entram modelos cujo preço e fim do suporte vêm
+       de fonte real (não simulados): compra corporativa exige dado verificável.
     2. Para cada perfil, TOPSIS com 'manter' + todos os elegíveis (pesos do perfil).
-    3. Restrição de no máximo `max_modelos` modelos: testa todos os conjuntos de
-       até max_modelos elegíveis e escolhe o que maximiza Σ quantidade × proximidade
-       da opção escolhida por perfil (perfis com troca obrigatória precisam trocar).
+    3. Restrição de no máximo `max_modelos` modelos: escolhe o conjunto que maximiza
+       Σ quantidade × proximidade da opção escolhida por perfil (perfis com troca
+       obrigatória precisam trocar) — busca exata até 2 modelos, gulosa acima
+       (ver escolher_modelos_frota).
     4. Orçamento (desembolso imediato = preço − revenda do atual, por aparelho):
        se não couber, prioriza troca obrigatória, depois maior ganho de adequação
        por real gasto e, no empate, suporte mais próximo do fim; atende parcialmente
@@ -438,9 +492,13 @@ def plano_frota(perfis: list[PerfilFrota], orcamento: float, h: int, cat: pd.Dat
     p = p or Parametros()
     hoje = hoje or date.today()
     meses = cat["fim_suporte"].map(lambda f: meses_restantes(f, hoje))
-    eleg = cat[(meses >= suporte_minimo_meses) & cat["preco_brl"].notna()]["modelo"].tolist()
+    ok = (meses >= suporte_minimo_meses) & cat["preco_brl"].notna()
+    if apenas_dados_reais and "campos_simulados" in cat:
+        ok &= ~cat["campos_simulados"].fillna("").str.contains("preco_brl|fim_suporte")
+    eleg = cat[ok]["modelo"].tolist()
     if not eleg:
-        raise ValueError("Nenhum modelo do catálogo atende ao suporte mínimo exigido.")
+        raise ValueError("Nenhum modelo do catálogo atende ao suporte mínimo exigido"
+                         + (" com preço e suporte de fonte real." if apenas_dados_reais else "."))
 
     res_perfil = {}
     for pf in perfis:
@@ -450,24 +508,7 @@ def plano_frota(perfis: list[PerfilFrota], orcamento: float, h: int, cat: pd.Dat
         compra = Compra(alts[0], float(_linha(cat, alts[0])["preco_brl"]))
         res_perfil[pf.nome] = avaliar(atual, compra, pf.pesos, h, cat, p, hoje, alternativas=alts)
 
-    # escolha do conjunto de modelos (≤ max_modelos)
-    melhor, melhor_score = None, -np.inf
-    for k in range(1, max_modelos + 1):
-        for conj in combinations(eleg, k):
-            score = 0.0
-            for pf in perfis:
-                r = res_perfil[pf.nome]
-                tab = r.tabela
-                opc = tab[tab["modelo"].isin(conj) & (tab["tipo"] != "manter")]["proximidade"]
-                if opc.empty:
-                    score = -np.inf
-                    break
-                c_trocar = opc.max()
-                c_manter = tab.loc[tab["tipo"] == "manter", "proximidade"].iloc[0]
-                c = c_trocar if r.regra_aplicada else max(c_trocar, c_manter)
-                score += pf.quantidade * c
-            if score > melhor_score:
-                melhor, melhor_score = conj, score
+    melhor = escolher_modelos_frota(perfis, res_perfil, eleg, max_modelos)
 
     linhas = []
     for pf in perfis:

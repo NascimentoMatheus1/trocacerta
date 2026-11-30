@@ -57,6 +57,8 @@ orc = c1.number_input("Orçamento total (R$)", 0.0, 10_000_000.0, 150_000.0, 5_0
 sup = c2.number_input("Suporte mínimo exigido (meses)", 0, 84, int(cfg["suporte_minimo_meses"]))
 maxm = c3.number_input("Máximo de modelos na frota", 1, 5, int(cfg["max_modelos_diferentes"]))
 h = c4.slider("Horizonte (anos)", 1, 5, 3)
+so_reais = st.checkbox("Considerar só modelos com preço e fim do suporte de fonte real (recomendado para compra)",
+                       True, help="Desmarque para incluir também os modelos com valores simulados.")
 
 if st.button("Gerar plano de renovação", type="primary"):
     pesos_por = pesos_df.set_index("perfil")
@@ -67,7 +69,8 @@ if st.button("Gerar plano de renovação", type="primary"):
                                   float(l["gasto_anual"]), l["condicao"], float(l["saude_bateria"]), l["atende"], w))
     try:
         with st.spinner("Avaliando perfis e combinações de modelos..."):
-            st.session_state["frota_res"] = plano_frota(perfis, orc, h, cat, p, date.today(), int(sup), int(maxm))
+            st.session_state["frota_res"] = plano_frota(perfis, orc, h, cat, p, date.today(), int(sup), int(maxm),
+                                                           apenas_dados_reais=so_reais)
     except ValueError as e:
         st.error(str(e))
 
@@ -97,6 +100,31 @@ if res:
     sim = ui.simulados(cat, list(res["modelos_escolhidos"]) + list(pl["modelo_atual"]))
     if sim:
         st.warning("Valores simulados neste plano: " + "; ".join(sim))
+
+    st.subheader("Decisão do gestor")
+    st.caption("O plano acima é uma recomendação. Registre a decisão final de cada perfil: os totais abaixo "
+               "consideram apenas o que você aprovar.")
+    OPC = ["Seguir a recomendação", "Manter os atuais", "Adiar para o próximo ciclo"]
+    dec = st.data_editor(
+        pd.DataFrame({"Perfil": pl["perfil"], "Recomendação": pl["decisao"] + " → " + pl["modelo_recomendado"],
+                      "Decisão do gestor": OPC[0], "Justificativa": ""}),
+        hide_index=True, width="stretch", key="ed_decisao",
+        column_config={"Perfil": st.column_config.TextColumn(disabled=True),
+                       "Recomendação": st.column_config.TextColumn(disabled=True),
+                       "Decisão do gestor": st.column_config.SelectboxColumn(options=OPC, required=True)})
+    aprov = pl[(dec["Decisão do gestor"] == OPC[0]).to_numpy() & (pl["decisao"] != MANTER).to_numpy()]
+    gasto = float((aprov["aparelhos_financiados"] * aprov["desembolso_unit"]).sum())
+    d1, d2, d3 = st.columns(3)
+    d1.metric("Perfis com troca aprovada", f"{len(aprov)} de {int((pl['decisao'] != MANTER).sum())}")
+    d2.metric("Desembolso aprovado", ui.brl(gasto))
+    d3.metric("Saldo do orçamento", ui.brl(res["orcamento"] - gasto))
+    linhas_txt = "\n".join(f"- {l['Perfil']}: {l['Decisão do gestor']} (recomendado: {l['Recomendação']})"
+                           + (f" — {l['Justificativa']}" if l["Justificativa"] else "") for _, l in dec.iterrows())
+    st.download_button("Baixar plano com as decisões (.md)",
+                       (f"# Plano de renovação da frota — TrocaCerta\n\nGerado em {date.today():%d/%m/%Y}.\n\n"
+                        + resumo_frota(res) + "\n\n## Decisão do gestor\n\n" + linhas_txt
+                        + f"\n\nDesembolso aprovado: {ui.brl(gasto)} de {ui.brl(res['orcamento'])}.").encode("utf-8"),
+                       "plano_frota_trocacerta.md", "text/markdown")
     with st.expander("Ranking TOPSIS completo por perfil"):
         st.caption(f"Todos os {len(res['elegiveis'])} modelos elegíveis (suporte ≥ mínimo exigido) + manter o atual.")
         for nome, r in res["resultados_perfil"].items():

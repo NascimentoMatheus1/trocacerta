@@ -157,3 +157,27 @@ def test_veredito_vem_so_das_comparaveis(cat_sintetico, hoje):
     assert set(r.tabela["modelo"]) <= {"Beta Medio", "Gama Medio", "Alfa Top"}   # cluster 1, preço ±30%
     assert len(r.ranking_completo) == len(cat_sintetico)                          # manter + 5 outros
     assert "Delta Basico" in r.ranking_completo.index and "Delta Basico" not in r.tabela.index
+
+
+def test_escolha_vetorizada_igual_forca_bruta(cat_sintetico, hoje):
+    """A busca vetorizada encontra o mesmo ótimo que testar todas as combinações."""
+    from itertools import combinations
+    from src.decisao import escolher_modelos_frota
+    perfis = _perfis()
+    r = plano_frota(perfis, 1e6, 3, cat_sintetico, hoje=hoje, suporte_minimo_meses=36, max_modelos=2)
+    res, eleg = r["resultados_perfil"], r["elegiveis"]
+
+    def score(conj):
+        tot = 0.0
+        for pf in perfis:
+            tab = res[pf.nome].tabela
+            opc = tab[tab["modelo"].isin(conj) & (tab["tipo"] != "manter")]["proximidade"]
+            if opc.empty:
+                return -np.inf
+            c_m = tab.loc[tab["tipo"] == "manter", "proximidade"].iloc[0]
+            tot += pf.quantidade * (opc.max() if res[pf.nome].regra_aplicada else max(opc.max(), c_m))
+        return tot
+
+    bruta = max((c for k in (1, 2) for c in combinations(eleg, k)), key=score)
+    vetor = escolher_modelos_frota(perfis, res, eleg, 2)
+    assert score(vetor) == pytest.approx(score(bruta))

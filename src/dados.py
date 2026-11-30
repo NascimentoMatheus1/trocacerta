@@ -29,6 +29,12 @@ ARQ_AVALIACOES = DATA / "avaliacoes_manuais.csv"
 ARQ_AVAL_ML = DATA / "avaliacoes_ml.csv"         # gerado por scripts/coletar_ml.py
 ARQ_SUPORTE = DATA / "suporte_manual.csv"
 ARQ_PARAMETROS = DATA / "parametros.json"
+ARQ_APARELHOS_MANUAIS = DATA / "aparelhos_manuais.csv"   # cadastrados na Administração
+
+# Colunas do cadastro manual de aparelho (admin ou usuário).
+COLS_APARELHO = ["modelo", "marca", "camera_mp", "processador", "clock_ghz", "spec_score", "bateria_mah",
+                 "ram_gb", "armazenamento_gb", "sistema", "tem_5g", "preco_brl", "fonte_preco", "fim_suporte",
+                 "fonte_fim_suporte", "fonte_specs", "lancamento", "cadastrado_em"]
 
 LIMIAR_MATCH = 85
 
@@ -126,8 +132,55 @@ def salvar_parametros(params: dict) -> None:
         json.dump(params, f, ensure_ascii=False, indent=2)
 
 
-def carregar_catalogo(modo_demo: bool | None = None, hoje: date | None = None) -> pd.DataFrame:
+def carregar_aparelhos_manuais() -> pd.DataFrame:
+    """Aparelhos cadastrados na Administração (data/aparelhos_manuais.csv)."""
+    if not ARQ_APARELHOS_MANUAIS.exists():
+        return pd.DataFrame(columns=COLS_APARELHO)
+    df = pd.read_csv(ARQ_APARELHOS_MANUAIS, dtype={"modelo": str, "marca": str, "processador": str,
+                                                    "sistema": str, "fim_suporte": str})
+    return df.reindex(columns=COLS_APARELHO)
+
+
+def validar_aparelho(ap: dict, modelos_existentes: set[str]) -> list[str]:
+    """Erros de um cadastro de aparelho (lista vazia = válido)."""
+    erros = []
+    nome = str(ap.get("modelo") or "").strip()
+    if not nome:
+        erros.append("Informe o nome do modelo.")
+    elif nome.lower() in {m.lower() for m in modelos_existentes}:
+        erros.append(f"O modelo '{nome}' já existe no catálogo.")
+    faixas = {"camera_mp": (2, 250), "clock_ghz": (1, 4.5), "bateria_mah": (1000, 10000),
+              "ram_gb": (1, 24), "armazenamento_gb": (8, 2048)}
+    for c, (lo, hi) in faixas.items():
+        v = ap.get(c)
+        if v is None or pd.isna(v) or not lo <= float(v) <= hi:
+            erros.append(f"{c} deve estar entre {lo} e {hi}.")
+    fim = ap.get("fim_suporte")
+    if fim and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", str(fim)):
+        erros.append("Fim do suporte deve estar no formato AAAA-MM.")
+    return erros
+
+
+def adicionar_aparelho_manual(ap: dict) -> None:
+    df = carregar_aparelhos_manuais()
+    novo = {c: ap.get(c) for c in COLS_APARELHO} | {"cadastrado_em": date.today().isoformat()}
+    df = pd.concat([df, pd.DataFrame([novo])], ignore_index=True) if len(df) else pd.DataFrame([novo])
+    df.reindex(columns=COLS_APARELHO).to_csv(ARQ_APARELHOS_MANUAIS, index=False, encoding="utf-8")
+
+
+def remover_aparelho_manual(modelo: str) -> None:
+    df = carregar_aparelhos_manuais()
+    df[df["modelo"] != modelo].to_csv(ARQ_APARELHOS_MANUAIS, index=False, encoding="utf-8")
+
+
+def carregar_catalogo(modo_demo: bool | None = None, hoje: date | None = None,
+                      extras: list[dict] | None = None) -> pd.DataFrame:
     """Lê data/catalogo_br.csv.
+
+    Aparelhos cadastrados (data/aparelhos_manuais.csv) ainda não processados pelo
+    pipeline, e os `extras` informados pelo usuário na sessão, são incorporados
+    com analitica.incorporar_aparelhos (notas por percentil, segmento pelo
+    centro de cluster mais próximo, a e d pela mediana do segmento).
 
     No modo de demonstração, preenche SÓ os campos vazios com valores
     simulados e registra isso em `campos_simulados` e nas colunas de fonte:
@@ -137,8 +190,19 @@ def carregar_catalogo(modo_demo: bool | None = None, hoje: date | None = None) -
     Valores reais (preenchidos nos arquivos manuais) nunca são sobrescritos.
     """
     texto = ["fonte_preco", "data_preco", "fim_suporte", "fonte_fim_suporte", "fonte_avaliacao",
-             "segmento", "fonte_satisfacao", "versao_sistema", "campos_imputados"]
+             "segmento", "fonte_satisfacao", "versao_sistema", "campos_imputados", "origem"]
     cat = pd.read_csv(ARQ_CATALOGO, dtype={c: "object" for c in texto})
+    novos = carregar_aparelhos_manuais()
+    novos = novos[~novos["modelo"].isin(cat["modelo"])].assign(origem="cadastro manual (admin)")
+    if extras:
+        ext = pd.DataFrame(extras).reindex(columns=COLS_APARELHO).assign(origem="cadastro do usuário (sessão)")
+        novos = pd.concat([novos, ext[~ext["modelo"].isin(cat["modelo"])]], ignore_index=True)
+    if len(novos):
+        from src.analitica import incorporar_aparelhos
+        metricas = json.loads((PROCESSED / "metricas.json").read_text(encoding="utf-8"))
+        sat = PROCESSED / "satisfacao_marca.csv"
+        sat_marca = pd.read_csv(sat).set_index("marca_norm")["satisfacao"] if sat.exists() else pd.Series(dtype=float)
+        cat = incorporar_aparelhos(cat, novos, metricas["agrupamento"], sat_marca)
     params = carregar_parametros()
     if modo_demo is None:
         modo_demo = params.get("modo_demo", False)

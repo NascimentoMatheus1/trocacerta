@@ -32,6 +32,27 @@ def percentil_0_10(serie: pd.Series) -> pd.Series:
     return (serie.rank(pct=True, method="average") * 10).round(2)
 
 
+FEATS_SPEC = ["clock_ghz", "ram_gb", "armazenamento_log", "camera_mp", "bateria_mah", "tem_5g"]
+
+
+def _feats_spec(cat: pd.DataFrame) -> pd.DataFrame:
+    f = cat[["clock_ghz", "ram_gb", "camera_mp", "bateria_mah"]].astype(float).copy()
+    f["armazenamento_log"] = np.log2(cat["armazenamento_gb"].astype(float).clip(lower=1))
+    f["tem_5g"] = cat["tem_5g"].map(lambda v: str(v).strip().lower() in ("true", "1", "sim", "yes")).astype(int)
+    return f[FEATS_SPEC]
+
+
+def estimar_spec_score(cat: pd.DataFrame) -> pd.Series:
+    """Regressão linear spec_score ~ specs, ajustada nos modelos que têm spec_score."""
+    f = _feats_spec(cat)
+    tem = cat["spec_score"].notna() & f.notna().all(axis=1)
+    modelo = make_pipeline(StandardScaler(), LinearRegression()).fit(f[tem], cat.loc[tem, "spec_score"])
+    pred = pd.Series(np.nan, index=cat.index)
+    ok = f.notna().all(axis=1)
+    pred[ok] = np.clip(modelo.predict(f[ok]), 0, 100).round(1)
+    return pred
+
+
 def sumarizar(cat: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     """Entrada: specs brutas. Saída: notas 0-10 por percentil e estatísticas descritivas.
 
@@ -39,18 +60,27 @@ def sumarizar(cat: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     - processamento: média dos percentis de spec_score e clock (opção a)
     - bateria: mAh
     - armazenamento: GB internos
-    Specs ausentes são imputadas pela mediana da marca e registradas em
-    `campos_imputados` (nunca silenciosamente).
+    Specs ausentes são imputadas pela mediana da marca (ou do catálogo, se a marca
+    não tiver outros modelos). O spec_score — nota própria da Smartprix, que um
+    aparelho cadastrado à mão não tem — é estimado por regressão linear sobre as
+    demais specs. Tudo fica registrado em `campos_imputados` (nunca silenciosamente).
     """
     cat = cat.copy()
     if "campos_imputados" not in cat:
         cat["campos_imputados"] = ""
     cat["campos_imputados"] = cat["campos_imputados"].fillna("")
-    for c in ["camera_mp", "clock_ghz", "spec_score", "bateria_mah", "armazenamento_gb"]:
+    for c in ["camera_mp", "clock_ghz", "bateria_mah", "armazenamento_gb", "ram_gb"]:
+        cat[c] = pd.to_numeric(cat[c], errors="coerce")
         falta = cat[c].isna()
         if falta.any():
-            cat.loc[falta, c] = cat.loc[falta, "marca"].map(cat.groupby("marca")[c].median())
+            por_marca = cat.loc[falta, "marca"].map(cat.groupby("marca")[c].median())
+            cat.loc[falta, c] = por_marca.fillna(cat[c].median())
             cat.loc[falta, "campos_imputados"] += f"{c} (mediana da marca);"
+    cat["spec_score"] = pd.to_numeric(cat["spec_score"], errors="coerce")
+    falta = cat["spec_score"].isna()
+    if falta.any():
+        cat.loc[falta, "spec_score"] = estimar_spec_score(cat).loc[falta]
+        cat.loc[falta, "campos_imputados"] += "spec_score (estimado pelas demais specs);"
 
     cat["nota_camera"] = percentil_0_10(cat["camera_mp"])
     proc = (percentil_0_10(cat["spec_score"]) + percentil_0_10(cat["clock_ghz"])) / 2
@@ -87,8 +117,21 @@ def posicao_mercado(cat: pd.DataFrame, modelo: str) -> dict:
 
 
 # ---------------------------------------------------------------- 2. AGRUPAMENTO
-def agrupar(cat: pd.DataFrame, ks=range(3, 7)) -> tuple[pd.DataFrame, dict]:
-    """Entrada: notas de specs (já normalizadas 0-10). k-means com k em 3..6 pela silhueta.
+def _lista(itens: list[str]) -> str:
+    return itens[0] if len(itens) == 1 else ", ".join(itens[:-1]) + " e " + itens[-1]
+
+
+def nome_perfil(centro: pd.Series, forte: float = 6.0, fraco: float = 3.0) -> str:
+    """'Forte em X e Y, fraco em Z': fortes = nota do centro >= 6; fracos = nota <= 3."""
+    fortes = [ROTULOS[c] for c, v in centro.items() if v >= forte] or [ROTULOS[centro.idxmax()]]
+    fracos = [ROTULOS[c] for c, v in centro.items() if v <= fraco]
+    if len(fortes) == len(centro):
+        return "Forte em todos os critérios"
+    return f"Forte em {_lista(fortes)}" + (f", fraco em {_lista(fracos)}" if fracos else ", mediano nos demais")
+
+
+def agrupar(cat: pd.DataFrame, ks=range(3, 8)) -> tuple[pd.DataFrame, dict]:
+    """Entrada: notas de specs (já normalizadas 0-10). k-means com k em 3..7 pela silhueta.
 
     Clusters numerados pela nota média do centro; nome = perfil do centro.
     """
@@ -109,17 +152,19 @@ def agrupar(cat: pd.DataFrame, ks=range(3, 7)) -> tuple[pd.DataFrame, dict]:
     cat["cluster"] = pd.Series(km.labels_).map(remap).to_numpy()
     centros = centros.loc[ordem].reset_index(drop=True)
 
-    # Nome pelo PERFIL (critério mais forte e mais fraco do centro), não por faixa:
-    # com specs brutas (MP, mAh), topo de linha compactos têm notas baixas de câmera
-    # e bateria, então "média das notas" não ordena por categoria de mercado.
-    nomes = {}
-    for c, linha in centros.iterrows():
-        forte, fraco = ROTULOS[linha.idxmax()], ROTULOS[linha.idxmin()]
-        nomes[c] = f"Forte em {forte}, fraco em {fraco}"
+    # Nome pelo PERFIL do centro, não por faixa: com specs brutas (MP, mAh), topo de
+    # linha compactos têm notas baixas de câmera e bateria, então "média das notas"
+    # não ordena por categoria de mercado.
+    nomes = {c: nome_perfil(linha) for c, linha in centros.iterrows()}
+    vistos: dict[str, int] = {}
+    for c in nomes:                                  # garante nomes únicos
+        vistos[nomes[c]] = vistos.get(nomes[c], 0) + 1
+        if vistos[nomes[c]] > 1:
+            nomes[c] += f" (grupo {vistos[nomes[c]]})"
     cat["segmento"] = cat["cluster"].map(nomes)
 
     met = {
-        "descricao": "k-means sobre as 4 notas de specs; k escolhido pela maior silhueta.",
+        "descricao": "k-means sobre as 4 notas de specs; k escolhido entre 3 e 7 pela maior silhueta.",
         "silhueta_por_k": {str(k): round(v, 4) for k, v in sil.items()},
         "k_escolhido": int(k_best),
         "segmentos": [{"cluster": int(c), "nome": nomes[c],
@@ -130,6 +175,55 @@ def agrupar(cat: pd.DataFrame, ks=range(3, 7)) -> tuple[pd.DataFrame, dict]:
         "por_cluster": estatisticas_grupo(cat, "segmento"),
     }
     return cat, met
+
+
+def incorporar_aparelhos(cat: pd.DataFrame, novos: pd.DataFrame, agrupamento: dict,
+                         sat_marca: pd.Series) -> pd.DataFrame:
+    """Inclui no catálogo aparelhos cadastrados à mão, sem rodar o pipeline.
+
+    - notas: sumarização por percentil recalculada com o catálogo + novos;
+    - segmento: centro de cluster (k-means já treinado) mais próximo das notas;
+    - a e d: os do segmento (mediana usada na decisão);
+    - satisfação: a da marca, se o classificador tiver dado para ela.
+    """
+    novos = novos.copy()
+    for c in ["camera_mp", "clock_ghz", "spec_score", "bateria_mah", "ram_gb", "armazenamento_gb", "preco_brl"]:
+        novos[c] = pd.to_numeric(novos[c], errors="coerce")
+    novos["tem_5g"] = novos["tem_5g"].map(lambda v: str(v).strip().lower() in ("true", "1", "sim", "yes"))
+    novos["sistema"] = novos["sistema"].fillna(
+        pd.Series(np.where(novos["marca"] == "Apple", "iOS", "Android"), index=novos.index))
+    novos["preco_inr_ref"] = np.nan
+    fonte_p = novos["fonte_preco"] if "fonte_preco" in novos else pd.Series(None, index=novos.index)
+    novos["fonte_preco"] = np.where(novos["preco_brl"].notna(), fonte_p.fillna(novos["origem"]), None)
+    tem_sup = novos["fim_suporte"].notna() & (novos["fim_suporte"].astype(str).str.len() >= 7)
+    novos["fonte_fim_suporte"] = np.where(tem_sup, novos["fonte_fim_suporte"].fillna(novos["origem"]), None)
+    novos.loc[~tem_sup, "fim_suporte"] = None
+    novos["campos_imputados"] = ""
+
+    n_cat = len(cat)
+    tudo = pd.concat([cat, novos.drop(columns=["cadastrado_em", "fonte_specs", "lancamento"], errors="ignore")],
+                     ignore_index=True)
+    tudo, _ = sumarizar(tudo)
+    idx = tudo.index[n_cat:]
+
+    inv = {v: k for k, v in ROTULOS.items()}
+    centros = pd.DataFrame([{inv[k]: v for k, v in s["centro"].items()} for s in agrupamento["segmentos"]],
+                           index=[s["cluster"] for s in agrupamento["segmentos"]])[CRITERIOS_SPECS]
+    nomes = {s["cluster"]: s["nome"] for s in agrupamento["segmentos"]}
+    base = tudo.iloc[:n_cat]
+    for i in idx:
+        dist = ((centros - tudo.loc[i, CRITERIOS_SPECS].astype(float)) ** 2).sum(axis=1)
+        c = int(dist.idxmin())
+        seg = base[base["cluster"] == c]
+        tudo.loc[i, ["cluster", "segmento"]] = [c, nomes[c]]
+        tudo.loc[i, "fator_revenda_inicial"] = float(seg["fator_revenda_inicial"].median())
+        tudo.loc[i, "taxa_depreciacao"] = float(seg["taxa_depreciacao"].median())
+        s = sat_marca.get(str(tudo.loc[i, "marca"]).lower())
+        if s is not None and not pd.isna(s):
+            tudo.loc[i, "satisfacao"] = float(s)
+            tudo.loc[i, "fonte_satisfacao"] = "classificador (reviews Amazon, por marca)"
+    tudo["cluster"] = tudo["cluster"].astype(int)
+    return tudo
 
 
 def alternativas_mesmo_segmento(cat: pd.DataFrame, modelo: str, preco_ref: float | None = None,
@@ -182,7 +276,8 @@ def features_catalogo(cat: pd.DataFrame, u: pd.DataFrame) -> pd.DataFrame:
     - specs são limitadas à faixa observada na base (sem extrapolar).
     """
     f = pd.DataFrame(index=cat.index)
-    pct = cat["preco_inr_ref"].rank(pct=True)
+    # aparelhos cadastrados à mão não têm preço indiano de referência: posição mediana
+    pct = cat["preco_inr_ref"].rank(pct=True).fillna(0.5)
     f["preco_novo_log"] = np.quantile(u["preco_novo_log"], pct.clip(0, 1))
     lim = lambda col, s: s.clip(u[col].min(), u[col].max())  # noqa: E731
     f["rear_camera_mp"] = lim("rear_camera_mp", cat["camera_mp"])
@@ -220,6 +315,8 @@ def depreciacao(u_raw: pd.DataFrame, cat: pd.DataFrame) -> tuple[pd.DataFrame, d
     comp = {nome: _metricas_cv(m, X, y) for nome, m in candidatos.items()}
     melhor = max(comp, key=lambda n: comp[n]["R2"])
     modelo = candidatos[melhor].fit(X, y)
+    if hasattr(modelo, "n_jobs"):
+        modelo.n_jobs = 1      # previsões pequenas e repetidas: paralelismo só atrasa
 
     # curva empírica global (mediana observada por faixa de uso) para validação
     faixas = pd.cut(u["anos_uso"], [0, 1, 2, 3.1], labels=["0-1", "1-2", "2-3"])
